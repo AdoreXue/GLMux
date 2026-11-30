@@ -59,7 +59,10 @@ def parse(xml_path):
         for t in sec:
             if lname(t.tag) != "type":
                 continue
-            types.append(" ".join("".join(t.itertext()).split()))
+            # Collapse indentation but keep line structure: <type> entries can
+            # contain whole preprocessor blocks.
+            raw = "".join(t.itertext())
+            types.append("\n".join(ln.rstrip() for ln in raw.strip().splitlines()))
 
     commands = {}
     for sec in root.findall("commands"):
@@ -111,19 +114,22 @@ STATE_HEADER = """\
 #endif
 
 /* Minimal khronos_* fallbacks, khrplatform.h is not vendored. */
-typedef uint8_t  khronos_uint8_t;
-typedef int16_t  khronos_int16_t;
-typedef uint16_t khronos_uint16_t;
-typedef int32_t  khronos_int32_t;
-typedef uint32_t khronos_uint32_t;
-typedef int64_t  khronos_int64_t;
-typedef uint64_t khronos_uint64_t;
+typedef int8_t    khronos_int8_t;
+typedef uint8_t   khronos_uint8_t;
+typedef int16_t   khronos_int16_t;
+typedef uint16_t  khronos_uint16_t;
+typedef int32_t   khronos_int32_t;
+typedef uint32_t  khronos_uint32_t;
+typedef int64_t   khronos_int64_t;
+typedef uint64_t  khronos_uint64_t;
 typedef intptr_t  khronos_intptr_t;
 typedef uintptr_t khronos_uintptr_t;
 typedef ptrdiff_t khronos_ssize_t;
 typedef size_t    khronos_usize_t;
 typedef float     khronos_float_t;
-typedef void *    khronos_gl_adress;
+typedef void      *khronos_gl_adress;
+typedef uint64_t  khronos_utime_nanoseconds_t;
+typedef int64_t   khronos_stime_nanoseconds_t;
 
 """
 
