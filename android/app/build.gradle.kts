@@ -21,6 +21,30 @@ android {
         ndk {
             abiFilters += "arm64-v8a"
         }
+
+        /*
+         * Renderer-plugin metadata. These have to be literal strings baked in
+         * by the manifest merger: an android:value that references a resource
+         * is stored by PackageManager as an Integer resource id, and the
+         * launcher's metaData.getString(...) would then throw.
+         *
+         * GLMUX_BACKEND picks the backend inside the package:
+         *   gl4es | ng | mg | ltw | mobilegl | zink
+         * A v2 config resource will turn this into a dropdown; v1 has no way
+         * to express a choice, so the default is compiled in here.
+         */
+        manifestPlaceholders["des"] = "GLMux (OpenGL 4.6)"
+        manifestPlaceholders["renderer"] = "GLMux:libGLMux.so:libGLMux.so"
+        manifestPlaceholders["boatEnv"] = "LIBGL_ES=3"
+        manifestPlaceholders["pojavEnv"] = listOf(
+            "POJAV_RENDERER=opengles3_desktopgl_zink_kopper",
+            "POJAVEXEC_EGL=libGLMux.so",
+            "LIBGL_EGL=libGLMux.so",
+            "LIBGL_ES=3",
+            "GLMUX_BACKEND=gl4es",
+        ).joinToString(":")
+        manifestPlaceholders["minMCVer"] = ""
+        manifestPlaceholders["maxMCVer"] = ""
     }
 
     buildTypes {

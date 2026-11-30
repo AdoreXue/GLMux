@@ -77,9 +77,16 @@ and GLMux fixes up `LIBGL_ES` and `eglBindAPI` per backend in its constructor.
 gl4es | ng | mg | ltw | mobilegl | zink
 ```
 
-The v1 plugin contract has no way to express a choice, so the default ships in
-`android/app/src/main/res/values/strings.xml`. A v2 config resource will turn
-this into a dropdown in the launcher's renderer settings.
+The v1 plugin contract has no way to express a choice, so the default is
+compiled in by the `manifestPlaceholders` block in
+`android/app/build.gradle.kts`. A v2 config resource will turn this into a
+dropdown in the launcher's renderer settings.
+
+Those values must reach the manifest as literal strings. An `android:value`
+that points at a string resource is stored by PackageManager as an Integer
+resource id rather than the text, which makes the launcher's
+`metaData.getString("renderer")` throw, so CI asserts the built APK's
+manifest actually contains them.
 
 An unknown or empty value falls back to `gl4es`; the active backend is logged
 to logcat under the `GLMux` tag.

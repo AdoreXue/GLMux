@@ -1,18 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">GLMux</string>
-    <string name="plugin_des" translatable="false">GLMux (OpenGL 4.6)</string>
-
-    <!-- Display name : GL entry library : EGL library -->
-    <string name="plugin_renderer" translatable="false">GLMux:libGLMux.so:libGLMux.so</string>
-
-    <string name="plugin_boat_env" translatable="false">LIBGL_ES=3</string>
-
-    <!--
-      GLMUX_BACKEND selects the backend inside the package. Values:
-        gl4es | ng | mg | ltw | mobilegl | zink
-      A v2 config resource can turn this into a dropdown later; v1 has no way
-      to express a choice, so the default ships here.
-    -->
-    <string name="plugin_pojav_env" translatable="false">POJAV_RENDERER=opengles3_desktopgl_zink_kopper:POJAVEXEC_EGL=libGLMux.so:LIBGL_EGL=libGLMux.so:LIBGL_ES=3:GLMUX_BACKEND=gl4es</string>
 </resources>

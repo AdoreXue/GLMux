@@ -78,6 +78,25 @@ jobs:
         working-directory: android
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      # The renderer metadata *is* the plugin contract. Assert it survived the
+      # merge as literal text: an android:value pointing at a string resource
+      # would appear here as @0x7f..., and PackageManager would store an
+      # Integer id that the launcher then fails to read as a String.
+      - name: Verify plugin metadata
+        run: |
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > /tmp/manifest.txt
+          grep -E 'meta-data|android:name|android:value' /tmp/manifest.txt || true
+          while IFS= read -r want; do
+            grep -qF "$want" /tmp/manifest.txt || { echo "missing metadata: $want"; exit 1; }
+          done <<'WANT'
+          GLMux:libGLMux.so:libGLMux.so
+          POJAV_RENDERER=opengles3_desktopgl_zink_kopper
+          GLMUX_BACKEND=gl4es
+          WANT
+          echo "plugin metadata ok"
+
       - uses: actions/upload-artifact@v4
         with:
           name: GLMux-apk
