@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      GLMux is a renderer provider, not a launcher. There is deliberately no
+      activity: the whole surface is the .so that the launcher dlopens.
+
+      The v1 metadata below is the only renderer-plugin contract both FCL and
+      Zalith Launcher 2 read (ZL2 accepts the fclPlugin key for compatibility).
+      POJAV_RENDERER uses the "desktopgl_zink_kopper" id because that is the one
+      exact string that makes the launcher load Vulkan before our library is
+      opened; GLMux then re-binds EGL per backend inside eglBindAPI.
+    -->
+    <application
+        android:label="@string/app_name"
+        android:extractNativeLibs="true"
+        android:allowBackup="false">
+
+        <meta-data android:name="fclPlugin" android:value="true" />
+        <meta-data android:name="des" android:value="@string/plugin_des" />
+        <meta-data android:name="renderer" android:value="@string/plugin_renderer" />
+        <meta-data android:name="boatEnv" android:value="@string/plugin_boat_env" />
+        <meta-data android:name="pojavEnv" android:value="@string/plugin_pojav_env" />
+        <meta-data android:name="minMCVer" android:value="" />
+        <meta-data android:name="maxMCVer" android:value="" />
+    </application>
+</manifest>

@@ -1,0 +1,8 @@
+build/
+generated/
+.gradle/
+local.properties
+*.apk
+*.iml
+.idea/
+codegen/gl.xml

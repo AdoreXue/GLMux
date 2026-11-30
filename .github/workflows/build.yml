@@ -1,0 +1,87 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Khronos registry
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 \
+            -o codegen/gl.xml \
+            https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/main/xml/gl.xml
+          ls -l codegen/gl.xml
+
+      - name: Generate GL dispatch
+        run: |
+          python3 codegen/gen_dispatch.py --xml codegen/gl.xml --out generated
+          wc -l generated/glmux_dispatch.c generated/glmux_lookup.c
+
+      # A truncated download would silently produce an empty renderer, so fail
+      # loudly instead of shipping a library that exports nothing.
+      # A truncated download would silently produce an empty renderer, so fail
+      # loudly instead of shipping a library that exports nothing. The table is
+      # strcmp-sorted because glmux_lookup_stub() binary searches it.
+      - name: Verify generation
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          src = open('generated/glmux_dispatch.c').read()
+          names = [m.group(1) for m in re.finditer(r'^    \{ "(gl[^"]+)"', src, re.M)]
+          print("entries:", len(names))
+          if len(names) < 1000:
+              sys.exit("generation produced too few entry points")
+          if names != sorted(names):
+              sys.exit("entry table is not strcmp-sorted")
+          print("sorted ok")
+          PY
+
+      - name: Set up NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+
+      - name: Build libGLMux
+        run: |
+          cmake -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" \
+            -d build/libGLMux.so | head -20
+
+      - name: Stage native library
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          cp build/libGLMux.so android/app/src/main/jniLibs/arm64-v8a/
+          ls -l android/app/src/main/jniLibs/arm64-v8a/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11'
+
+      - name: Assemble APK
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GLMux-apk
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
