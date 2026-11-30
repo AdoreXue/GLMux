@@ -79,7 +79,7 @@ jobs:
             -DNO_GBM=ON \
             -DEGL_WRAPPER=OFF
           cmake --build build-gl4es --parallel
-          find build-gl4es -name 'libGL.so*' -o -name 'libEGL.so*' | sort
+          find build-gl4es backend/gl4es/lib -name 'libGL.so*' -o -name 'libEGL.so*' 2>/dev/null | sort || true
 
       - name: Stage native libraries
         run: |
@@ -87,9 +87,21 @@ jobs:
           mkdir -p "$dest"
           cp build/libGLMux.so "$dest/"
 
-          # gl4es emits libGL.so.1; jniLibs only extracts names ending in .so.
-          gl4es=$(find build-gl4es -name 'libGL.so.1' -type f | head -1)
-          test -n "$gl4es" || { echo "gl4es produced no libGL.so.1"; exit 1; }
+          # gl4es emits libGL.so.1 and writes it into its own source tree
+          # (backend/gl4es/lib), not the build directory. jniLibs only extracts
+          # names ending in .so, so it is staged under a plain name.
+          gl4es=""
+          for d in backend/gl4es/lib build-gl4es; do
+            [ -d "$d" ] || continue
+            gl4es=$(find "$d" -name 'libGL.so.1' -type f | head -1)
+            [ -n "$gl4es" ] && break
+          done
+          if [ -z "$gl4es" ]; then
+            echo "gl4es produced no libGL.so.1; candidates:"
+            find . -name 'libGL.so*' -type f | head -20
+            exit 1
+          fi
+          echo "gl4es -> $gl4es"
           cp "$gl4es" "$dest/libgl4es.so"
 
           ls -l "$dest"
