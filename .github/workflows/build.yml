@@ -77,7 +77,8 @@ jobs:
             -DUSE_ANDROID_LOG=ON \
             -DNOX11=ON \
             -DNO_GBM=ON \
-            -DEGL_WRAPPER=OFF
+            -DEGL_WRAPPER=OFF \
+            -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
           cmake --build build-gl4es --parallel
           find build-gl4es backend/gl4es/lib -name 'libGL.so*' -o -name 'libEGL.so*' 2>/dev/null | sort || true
 
@@ -146,6 +147,13 @@ jobs:
             grep -qF "$want" /tmp/apk.txt || { echo "missing from APK: $want"; exit 1; }
           done
           echo "packaged libraries ok"
+
+      # Android 15 can run with 16 KB pages and refuses a .so aligned for 4 KB.
+      # Linker defaults vary by project, so assert it on the built APK.
+      - name: Verify 16 KB page alignment
+        run: |
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          python3 ci/check_page_align.py "$apk"
 
       - uses: actions/upload-artifact@v4
         with:
