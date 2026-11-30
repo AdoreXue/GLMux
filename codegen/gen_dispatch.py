@@ -5,9 +5,8 @@ GLMux code generator.
 Reads the Khronos gl.xml registry and emits:
 
   glmux_gl_types.h     typedefs extracted from <types>
-  glmux_dispatch.c     one forwarding stub per gl* command
-  glmux_lookup.c       name -> stub table, so eglGetProcAddress can answer
-                       without a dlsym round-trip
+  glmux_dispatch.c     one forwarding stub per gl* command, plus the
+                       name -> stub table that eglGetProcAddress searches
 
 Each stub resolves its backend entry point lazily on first call and caches
 it. Steady state cost is one predictable branch per GL call.

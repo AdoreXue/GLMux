@@ -16,7 +16,6 @@ add_library(GLMux SHARED
     shim/glmux_boot.c
     shim/glmux_egl.c
     "${GLMUX_GENERATED_DIR}/glmux_dispatch.c"
-    "${GLMUX_GENERATED_DIR}/glmux_lookup.c"
 )
 
 target_include_directories(GLMux PRIVATE
