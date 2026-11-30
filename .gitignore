@@ -6,3 +6,6 @@ local.properties
 *.iml
 .idea/
 codegen/gl.xml
+
+# backend sources are fetched at pinned commits, see backend/fetch.sh
+backend/gl4es/

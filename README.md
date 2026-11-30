@@ -48,7 +48,7 @@ package, because the launcher installs its bridge based on the renderer id.
 
 | id | Backend | Library | Notes |
 |----|---------|---------|-------|
-| `gl4es` | Holy GL4ES | `libgl4es_114.so` | OpenGL 2.1, widest compatibility, slowest |
+| `gl4es` | gl4es | `libgl4es.so` | OpenGL 2.1, widest compatibility, slowest |
 | `ng` | Krypton Wrapper (NG-GL4ES) | `libng_gl4es.so` | gl4es fork with real shader translation, up to 26.x |
 | `mg` | MobileGlues | `libmobileglues.so` | purpose-built for Minecraft, shader packs |
 | `ltw` | LTW | `libltw.so` | Large Thin Wrapper |
@@ -90,6 +90,24 @@ manifest actually contains them.
 
 An unknown or empty value falls back to `gl4es`; the active backend is logged
 to logcat under the `GLMux` tag.
+
+## Backend sources
+
+`backend/fetch.sh` clones each backend at a pinned **commit**, shallow, into
+`backend/<name>/` (gitignored). Commits rather than tags: gl4es' newest tag is
+v1.1.6 from 2024-05 while master already reports 1.1.7 and carries two and a
+half years of fixes.
+
+They are not git submodules because several backends need shallow clones and
+Mesa alone is measured in gigabytes, which a submodule checkout cannot express.
+
+| Backend | Source | Pinned at |
+|---------|--------|-----------|
+| gl4es | [ptitSeb/gl4es](https://github.com/ptitSeb/gl4es) | `8b1a3da5` (2026-11-11, reports 1.1.7) |
+
+Rejected on the way: `HolyGL4ES` is a 2022 snapshot (it is what FCL ships as
+"Holy-GL4ES", which caps it at 1.21.4), and `PojavLauncherTeam/gl4es-114-extra`
+was archived in 2024.
 
 ## Build
 

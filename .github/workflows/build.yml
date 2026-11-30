@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+env:
+  ANDROID_ABI: arm64-v8a
+  ANDROID_PLATFORM: android-26
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -25,9 +29,9 @@ jobs:
           python3 codegen/gen_dispatch.py --xml codegen/gl.xml --out generated
           wc -l generated/glmux_dispatch.c generated/glmux_gl_types.h
 
-      # A truncated download would silently produce an empty renderer, so fail
-      # loudly instead of shipping a library that exports nothing. The table is
-      # strcmp-sorted because glmux_lookup_stub() binary searches it.
+      # A truncated registry download would silently produce an empty renderer,
+      # so fail loudly instead of shipping a library that exports nothing. The
+      # table is strcmp-sorted because glmux_lookup_stub() binary searches it.
       - name: Verify generation
         run: |
           python3 - <<'PY'
@@ -48,22 +52,47 @@ jobs:
         with:
           ndk-version: r28
 
+      - name: Fetch backends
+        run: ./backend/fetch.sh
+
       - name: Build libGLMux
         run: |
           cmake -B build \
             -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-26 \
+            -DANDROID_ABI="$ANDROID_ABI" \
+            -DANDROID_PLATFORM="$ANDROID_PLATFORM" \
             -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel
-          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" \
-            -d build/libGLMux.so | head -20
 
-      - name: Stage native library
+      # Each backend builds through its own CMake project so its global
+      # add_definitions() cannot leak into the shim.
+      - name: Build gl4es
         run: |
-          mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          cp build/libGLMux.so android/app/src/main/jniLibs/arm64-v8a/
-          ls -l android/app/src/main/jniLibs/arm64-v8a/
+          cmake -B build-gl4es -S backend/gl4es \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI="$ANDROID_ABI" \
+            -DANDROID_PLATFORM="$ANDROID_PLATFORM" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DANDROID=ON \
+            -DUSE_ANDROID_LOG=ON \
+            -DNOX11=ON \
+            -DNO_GBM=ON \
+            -DEGL_WRAPPER=OFF
+          cmake --build build-gl4es --parallel
+          find build-gl4es -name 'libGL.so*' -o -name 'libEGL.so*' | sort
+
+      - name: Stage native libraries
+        run: |
+          dest=android/app/src/main/jniLibs/$ANDROID_ABI
+          mkdir -p "$dest"
+          cp build/libGLMux.so "$dest/"
+
+          # gl4es emits libGL.so.1; jniLibs only extracts names ending in .so.
+          gl4es=$(find build-gl4es -name 'libGL.so.1' -type f | head -1)
+          test -n "$gl4es" || { echo "gl4es produced no libGL.so.1"; exit 1; }
+          cp "$gl4es" "$dest/libgl4es.so"
+
+          ls -l "$dest"
 
       - uses: actions/setup-java@v4
         with:
@@ -96,6 +125,15 @@ jobs:
           GLMUX_BACKEND=gl4es
           WANT
           echo "plugin metadata ok"
+
+      - name: Verify packaged libraries
+        run: |
+          apk=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          unzip -l "$apk" | tee /tmp/apk.txt
+          for want in lib/$ANDROID_ABI/libGLMux.so lib/$ANDROID_ABI/libgl4es.so; do
+            grep -qF "$want" /tmp/apk.txt || { echo "missing from APK: $want"; exit 1; }
+          done
+          echo "packaged libraries ok"
 
       - uses: actions/upload-artifact@v4
         with:

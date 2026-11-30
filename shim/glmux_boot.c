@@ -43,7 +43,7 @@ typedef struct {
  * on purpose: the launcher installs a different, non-EGL bridge for those.
  */
 static const glmux_backend_desc g_backends[] = {
-    { "gl4es", "Holy GL4ES", "libgl4es_114.so", NULL, 2, 0,
+    { "gl4es", "gl4es", "libgl4es.so", NULL, 2, 0,
       { { "LIBGL_GL", "21" }, { "LIBGL_NOERROR", "1" }, { NULL, NULL } } },
 
     { "ng", "Krypton Wrapper (NG-GL4ES)", "libng_gl4es.so", NULL, 3, 0,
