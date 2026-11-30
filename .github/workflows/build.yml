@@ -23,10 +23,8 @@ jobs:
       - name: Generate GL dispatch
         run: |
           python3 codegen/gen_dispatch.py --xml codegen/gl.xml --out generated
-          wc -l generated/glmux_dispatch.c generated/glmux_lookup.c
+          wc -l generated/glmux_dispatch.c generated/glmux_gl_types.h
 
-      # A truncated download would silently produce an empty renderer, so fail
-      # loudly instead of shipping a library that exports nothing.
       # A truncated download would silently produce an empty renderer, so fail
       # loudly instead of shipping a library that exports nothing. The table is
       # strcmp-sorted because glmux_lookup_stub() binary searches it.
